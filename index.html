@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hospitalización Infantil — Reproductor Educativo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    /* =============================================
+       VARIABLES Y RESET
+    ============================================= */
+    :root {
+      --bg:           #0d1b2a;
+      --surface:      #132336;
+      --card:         #1a2f45;
+      --border:       rgba(255,255,255,0.07);
+      --accent:       #38bdf8;
+      --accent2:      #fb923c;
+      --accent3:      #a78bfa;
+      --green:        #4ade80;
+      --red:          #f87171;
+      --text:         #e2f0fb;
+      --muted:        #8eacc4;
+      --radius:       18px;
+      --shadow:       0 8px 40px rgba(0,0,0,0.5);
+      --transition:   0.3s cubic-bezier(.4,0,.2,1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% -10%, rgba(56,189,248,0.12), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 110%, rgba(167,139,250,0.1), transparent);
+    }
+
+    /* =============================================
+       CABECERA
+    ============================================= */
+    header {
+      width: 100%;
+      max-width: 900px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 18px rgba(56,189,248,0.35);
+    }
+
+    .header-text h1 {
+      font-family: 'Quicksand', sans-serif;
+      font-size: clamp(1.1rem, 3vw, 1.5rem);
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .header-text p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Indicador de progreso de preguntas */
+    .quiz-progress {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .progress-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--muted);
+      background: transparent;
+      transition: var(--transition);
+    }
+
+    .progress-dot.done {
+      background: var(--green);
+      border-color: var(--green);
+      box-shadow: 0 0 8px rgba(74,222,128,0.5);
+    }
+
+    .progress-dot.current {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(56,189,248,0.6);
+      animation: pulse-dot 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%,100% { transform: scale(1); }
+      50%      { transform: scale(1.3); }
+    }
+
+    /* =============================================
+       CONTENEDOR PRINCIPAL DEL REPRODUCTOR
+    ============================================= */
+    .player-wrapper {
+      width: 100%;
+      max-width: 900px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* =============================================
+       ÁREA DE VIDEO
+    ============================================= */
+    .video-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #000;
+      overflow: hidden;
+    }
+
+    video {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Overlay de carga / sin archivo */
+    .no-file-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: rgba(13,27,42,0.95);
+      gap: 16px;
+      z-index: 5;
+      transition: var(--transition);
+    }
+
+    .no-file-overlay.hidden { display: none; }
+
+    .upload-icon { font-size: 52px; line-height: 1; }
+
+    .no-file-overlay h2 {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .no-file-overlay p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      max-width: 320px;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      color: #0d1b2a;
+      font-weight: 800;
+      font-size: 0.9rem;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 4px 16px rgba(56,189,248,0.35);
+    }
+
+    .file-label:hover { transform: translateY(-2px) scale(1.03); }
+    #fileInput { display: none; }
+
+    /* =============================================
+       OVERLAY DE PREGUNTAS
+    ============================================= */
+    .quiz-overlay {
+      position: absolute; inset: 0;
+      background: rgba(10,20,32,0.92);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .quiz-overlay.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .quiz-card {
+      background: var(--card);
+      border: 1px solid rgba(56,189,248,0.2);
+      border-radius: 20px;
+      padding: 28px 32px;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      transform: translateY(20px) scale(0.97);
+      transition: transform 0.4s cubic-bezier(.4,0,.2,1);
+    }
+
+    .quiz-overlay.visible .quiz-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .quiz-number {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .quiz-question {
+      font-family: 'Quicksand', sans-serif;
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .quiz-option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 2px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .quiz-option:hover:not(.disabled) {
+      border-color: var(--accent);
+      background: rgba(56,189,248,0.08);
+    }
+
+    .quiz-option.selected {
+      border-color: var(--accent);
+      background: rgba(56,189,248,0.12);
+    }
+
+    .quiz-option.correct {
+      border-color: var(--green);
+      background: rgba(74,222,128,0.12);
+      color: var(--green);
+    }
+
+    .quiz-option.incorrect {
+      border-color: var(--red);
+      background: rgba(248,113,113,0.1);
+      color: var(--red);
+    }
+
+    .quiz-option.disabled { cursor: default; pointer-events: none; }
+
+    .option-letter {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.07);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    .quiz-option.correct   .option-letter { background: var(--green); color: #0d1b2a; }
+    .quiz-option.incorrect .option-letter { background: var(--red);   color: #fff; }
+
+    /* Botón confirmar */
+    .btn-confirm {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      color: #0d1b2a;
+      font-family: 'Nunito', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: var(--transition);
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .btn-confirm.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .btn-confirm.active:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(56,189,248,0.35); }
+
+    /* Panel de retroalimentación */
+    .feedback-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    .feedback-panel.show { display: flex; }
+
+    .feedback-emoji { font-size: 44px; line-height: 1; }
+
+    .feedback-title {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .feedback-title.correct-t { color: var(--green); }
+    .feedback-title.wrong-t   { color: var(--red);   }
+
+    .feedback-msg {
+      font-size: 0.86rem;
+      color: var(--muted);
+      max-width: 340px;
+    }
+
+    .btn-continue {
+      padding: 11px 28px;
+      border-radius: 50px;
+      border: none;
+      background: var(--green);
+      color: #0d1b2a;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: var(--transition);
+      margin-top: 4px;
+    }
+
+    .btn-continue:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(74,222,128,0.4); }
+
+    /* =============================================
+       CONFETTI CANVAS
+    ============================================= */
+    #confettiCanvas {
+      position: absolute; inset: 0;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    /* =============================================
+       CONTROLES
+    ============================================= */
+    .controls {
+      padding: 16px 20px 20px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Barra de progreso */
+    .progress-bar-wrap {
+      position: relative;
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      cursor: pointer;
+      margin-bottom: 14px;
+      overflow: visible;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent3));
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.1s linear;
+      pointer-events: none;
+    }
+
+    /* Marcadores de preguntas en la barra */
+    .q-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--accent2);
+      border: 2px solid var(--surface);
+      z-index: 2;
+      pointer-events: none;
+      transition: var(--transition);
+    }
+
+    .q-marker.answered {
+      background: var(--green);
+    }
+
+    /* Thumb de progreso */
+    .progress-thumb {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.4);
+      pointer-events: none;
+      transition: left 0.1s linear;
+      z-index: 3;
+    }
+
+    /* Botones de control */
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ctrl-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      color: var(--text);
+      width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn:hover { background: rgba(56,189,248,0.15); border-color: rgba(56,189,248,0.3); }
+
+    .ctrl-btn.play-btn {
+      width: 46px; height: 46px;
+      font-size: 18px;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      border: none;
+      color: #0d1b2a;
+      box-shadow: 0 4px 14px rgba(56,189,248,0.35);
+    }
+
+    .ctrl-btn.play-btn:hover { transform: scale(1.08); }
+
+    /* Tiempo */
+    .time-display {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Volumen */
+    .volume-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    #volumeSlider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 80px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.12);
+      outline: none;
+      cursor: pointer;
+    }
+
+    #volumeSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px; height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.25);
+    }
+
+    /* =============================================
+       PANTALLA FINAL
+    ============================================= */
+    .end-screen {
+      position: absolute; inset: 0;
+      background: rgba(10,20,32,0.95);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      gap: 14px;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .end-screen.show { display: flex; }
+
+    .end-trophy { font-size: 64px; line-height: 1; animation: trophy-bounce 0.6s cubic-bezier(.4,0,.2,1) both; }
+
+    @keyframes trophy-bounce {
+      0%   { transform: scale(0) rotate(-10deg); }
+      70%  { transform: scale(1.2) rotate(5deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    .end-screen h2 {
+      font-family: 'Quicksand', sans-serif;
+      font-size: clamp(1.3rem, 4vw, 1.8rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .end-screen p { font-size: 0.9rem; color: var(--muted); max-width: 380px; }
+
+    .btn-replay {
+      padding: 12px 30px;
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      color: #0d1b2a;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: var(--transition);
+      margin-top: 6px;
+    }
+
+    .btn-replay:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(56,189,248,0.4); }
+
+    /* =============================================
+       NOTA DE PREGUNTAS (parte inferior)
+    ============================================= */
+    .questions-info {
+      width: 100%;
+      max-width: 900px;
+      margin-top: 18px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .q-chip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 50px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+      transition: var(--transition);
+    }
+
+    .q-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); flex-shrink: 0; }
+    .q-chip.answered-chip .dot { background: var(--green); }
+    .q-chip.answered-chip { border-color: rgba(74,222,128,0.3); color: var(--green); }
+
+    /* =============================================
+       RESPONSIVO
+    ============================================= */
+    @media (max-width: 600px) {
+      .quiz-card { padding: 20px 18px; }
+      #volumeSlider { width: 55px; }
+      .volume-wrap span { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">🏥</div>
+  <div class="header-text">
+    <h1>Hospitalización Infantil</h1>
+    <p>Módulo de aprendizaje interactivo con evaluación integrada</p>
+  </div>
+  <div class="quiz-progress" id="quizProgress">
+    <!-- Dots generados por JS -->
+  </div>
+</header>
+
+<div class="player-wrapper">
+
+  <!-- ÁREA DE VIDEO -->
+  <div class="video-container" id="videoContainer">
+
+    <video id="mainVideo" preload="metadata">
+      <!-- Se asigna src por JS al cargar archivo local -->
+    </video>
+
+    <!-- Canvas de confeti -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Overlay sin archivo -->
+    <div class="no-file-overlay" id="noFileOverlay">
+      <div class="upload-icon">🎬</div>
+      <h2>Carga el video del módulo</h2>
+      <p>Selecciona el archivo <strong>video_hospitalizacion.mp4</strong> (o cualquier nombre con el que lo hayas guardado) para comenzar.</p>
+      <label class="file-label" for="fileInput">
+        📂 &nbsp; Seleccionar video
+      </label>
+      <input type="file" id="fileInput" accept="video/*"/>
+    </div>
+
+    <!-- Overlay de preguntas -->
+    <div class="quiz-overlay" id="quizOverlay">
+      <div class="quiz-card" id="quizCard">
+        <div class="quiz-number" id="quizNumber">Pregunta 1 de 3</div>
+        <div class="quiz-question" id="quizQuestion"></div>
+
+        <!-- Opciones (antes de responder) -->
+        <div class="quiz-options" id="quizOptions"></div>
+        <button class="btn-confirm" id="btnConfirm" onclick="confirmAnswer()">Confirmar respuesta</button>
+
+        <!-- Retroalimentación (después de responder) -->
+        <div class="feedback-panel" id="feedbackPanel">
+          <div class="feedback-emoji" id="feedbackEmoji"></div>
+          <div class="feedback-title" id="feedbackTitle"></div>
+          <div class="feedback-msg" id="feedbackMsg"></div>
+          <button class="btn-continue" id="btnContinue" onclick="continueVideo()">▶ Continuar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla final -->
+    <div class="end-screen" id="endScreen">
+      <div class="end-trophy">🏆</div>
+      <h2>¡Felicidades, completaste el módulo!</h2>
+      <p>Respondiste correctamente todas las preguntas de evaluación. ¡Excelente trabajo!</p>
+      <button class="btn-replay" onclick="replayVideo()">↩ Ver video de nuevo</button>
+    </div>
+
+  </div><!-- /video-container -->
+
+  <!-- CONTROLES -->
+  <div class="controls">
+    <!-- Barra de progreso -->
+    <div class="progress-bar-wrap" id="progressBarWrap">
+      <div class="progress-bar-fill" id="progressBarFill"></div>
+      <div class="progress-thumb" id="progressThumb"></div>
+      <!-- Marcadores de preguntas insertados por JS -->
+    </div>
+
+    <div class="control-row">
+      <!-- Retroceder 10s -->
+      <button class="ctrl-btn" title="Retroceder 10s" onclick="seekBy(-10)">⏮ 10s</button>
+
+      <!-- Play / Pause -->
+      <button class="ctrl-btn play-btn" id="playBtn" title="Reproducir / Pausar" onclick="togglePlay()">▶</button>
+
+      <!-- Adelantar 10s -->
+      <button class="ctrl-btn" title="Adelantar 10s" onclick="seekBy(10)">10s ⏭</button>
+
+      <!-- Tiempo -->
+      <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+
+      <!-- Volumen -->
+      <div class="volume-wrap">
+        <button class="ctrl-btn" title="Silenciar" onclick="toggleMute()" id="muteBtn" style="width:34px;height:34px;font-size:14px">🔊</button>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.02" value="1" oninput="setVolume(this.value)"/>
+      </div>
+
+      <!-- Pantalla completa -->
+      <button class="ctrl-btn" title="Pantalla completa" onclick="toggleFullscreen()" style="font-size:14px">⛶</button>
+    </div>
+  </div><!-- /controls -->
+
+</div><!-- /player-wrapper -->
+
+<!-- Chips de preguntas (info externa) -->
+<div class="questions-info" id="questionsInfo"></div>
+
+<script>
+  /* ===================================================
+     CONFIGURACIÓN DE PREGUNTAS
+     Ajusta los tiempos (en segundos) según tu video.
+     - time: momento en que aparece la pregunta
+     - reviewTime: momento al que regresa si la respuesta es incorrecta
+  =================================================== */
+  const QUESTIONS = [
+    {
+      id: 0,
+      time: 45,            // Pausa a los 45 segundos
+      reviewTime: 10,      // Regresa a los 10 s si falla
+      label: "~0:45",
+      text: "¿Cuál es el objetivo principal del proceso de hospitalización infantil?",
+      options: [
+        "Separar al niño de su familia para facilitar el tratamiento",
+        "Brindar atención médica integral manteniendo el bienestar emocional del niño",
+        "Aplicar procedimientos clínicos de forma rápida y eficiente",
+        "Reducir costos hospitalarios al mínimo posible"
+      ],
+      correct: 1   // índice 0-based → opción B
+    },
+    {
+      id: 1,
+      time: 110,           // Pausa a los 1:50
+      reviewTime: 70,      // Regresa a 1:10 si falla
+      label: "~1:50",
+      text: "¿Qué papel desempeña la familia durante la hospitalización de un niño?",
+      options: [
+        "Debe alejarse para no interferir con los procedimientos médicos",
+        "Es un apoyo secundario que puede estar presente si el personal lo permite",
+        "Es un elemento central en el proceso de recuperación y bienestar del paciente pediátrico",
+        "Solo puede intervenir en decisiones administrativas"
+      ],
+      correct: 2
+    },
+    {
+      id: 2,
+      time: 185,           // Pausa a los 3:05
+      reviewTime: 150,     // Regresa a 2:30 si falla
+      label: "~3:05",
+      text: "¿Qué estrategia es más efectiva para reducir el estrés y la ansiedad en niños hospitalizados?",
+      options: [
+        "Evitar explicarles los procedimientos para que no se preocupen",
+        "Mantenerlos sedados durante su estancia",
+        "Ofrecer información adecuada a su edad, actividades lúdicas y presencia familiar",
+        "Restringir las visitas para garantizar el descanso"
+      ],
+      correct: 2
+    }
+  ];
+
+  /* ===================================================
+     ESTADO DE LA APLICACIÓN
+  =================================================== */
+  const state = {
+    answered: new Array(QUESTIONS.length).fill(false), // preguntas ya respondidas
+    currentQ: null,          // índice de la pregunta activa
+    selectedOption: null,    // opción elegida por el usuario
+    isQuizOpen: false,       // si el overlay está visible
+    videoLoaded: false,
+    seeking: false
+  };
+
+  /* ===================================================
+     REFERENCIAS DOM
+  =================================================== */
+  const video          = document.getElementById('mainVideo');
+  const noFileOverlay  = document.getElementById('noFileOverlay');
+  const fileInput      = document.getElementById('fileInput');
+  const quizOverlay    = document.getElementById('quizOverlay');
+  const quizNumber     = document.getElementById('quizNumber');
+  const quizQuestion   = document.getElementById('quizQuestion');
+  const quizOptions    = document.getElementById('quizOptions');
+  const btnConfirm     = document.getElementById('btnConfirm');
+  const feedbackPanel  = document.getElementById('feedbackPanel');
+  const feedbackEmoji  = document.getElementById('feedbackEmoji');
+  const feedbackTitle  = document.getElementById('feedbackTitle');
+  const feedbackMsg    = document.getElementById('feedbackMsg');
+  const btnContinue    = document.getElementById('btnContinue');
+  const endScreen      = document.getElementById('endScreen');
+  const progressFill   = document.getElementById('progressBarFill');
+  const progressThumb  = document.getElementById('progressThumb');
+  const progressWrap   = document.getElementById('progressBarWrap');
+  const timeDisplay    = document.getElementById('timeDisplay');
+  const playBtn        = document.getElementById('playBtn');
+  const muteBtn        = document.getElementById('muteBtn');
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const quizProgress   = document.getElementById('quizProgress');
+  const questionsInfo  = document.getElementById('questionsInfo');
+
+  /* ===================================================
+     INICIALIZACIÓN UI
+  =================================================== */
+  function initUI() {
+    // Dots de progreso en cabecera
+    quizProgress.innerHTML = '';
+    QUESTIONS.forEach((_, i) => {
+      const d = document.createElement('div');
+      d.className = 'progress-dot';
+      d.id = `dot-${i}`;
+      quizProgress.appendChild(d);
+    });
+
+    // Marcadores en la barra de progreso (se actualizan cuando el video cargue)
+    // Chips de info
+    questionsInfo.innerHTML = '';
+    QUESTIONS.forEach((q, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'q-chip';
+      chip.id = `chip-${i}`;
+      chip.innerHTML = `<span class="dot"></span> Pregunta ${i+1} — ${q.label}`;
+      questionsInfo.appendChild(chip);
+    });
+  }
+
+  initUI();
+
+  /* ===================================================
+     CARGA DE VIDEO LOCAL
+  =================================================== */
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    video.src = url;
+    video.load();
+    noFileOverlay.classList.add('hidden');
+    state.videoLoaded = true;
+  });
+
+  /* ===================================================
+     EVENTOS DEL VIDEO
+  =================================================== */
+  video.addEventListener('loadedmetadata', () => {
+    updateProgressBar();
+    insertQMarkers();
+  });
+
+  video.addEventListener('timeupdate', () => {
+    updateProgressBar();
+    checkQuizTrigger();
+  });
+
+  video.addEventListener('play',  () => { playBtn.textContent = '⏸'; });
+  video.addEventListener('pause', () => { playBtn.textContent = '▶'; });
+
+  video.addEventListener('ended', () => {
+    if (state.answered.every(Boolean)) {
+      endScreen.classList.add('show');
+    }
+  });
+
+  /* ===================================================
+     INSERTAR MARCADORES EN LA BARRA
+  =================================================== */
+  function insertQMarkers() {
+    // Eliminar marcadores previos
+    document.querySelectorAll('.q-marker').forEach(el => el.remove());
+
+    QUESTIONS.forEach((q, i) => {
+      const pct = (q.time / video.duration) * 100;
+      const m = document.createElement('div');
+      m.className = 'q-marker';
+      m.id = `marker-${i}`;
+      m.style.left = pct + '%';
+      m.title = `Pregunta ${i+1} (${q.label})`;
+      progressWrap.appendChild(m);
+    });
+  }
+
+  /* ===================================================
+     ACTUALIZAR BARRA DE PROGRESO Y TIEMPO
+  =================================================== */
+  function updateProgressBar() {
+    if (!video.duration) return;
+    const pct = (video.currentTime / video.duration) * 100;
+    progressFill.style.width = pct + '%';
+    progressThumb.style.left = pct + '%';
+    timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  /* ===================================================
+     CLICK EN BARRA DE PROGRESO
+  =================================================== */
+  progressWrap.addEventListener('click', (e) => {
+    if (!state.videoLoaded || state.isQuizOpen) return;
+    const rect = progressWrap.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    video.currentTime = ratio * video.duration;
+  });
+
+  /* ===================================================
+     CONTROLES
+  =================================================== */
+  function togglePlay() {
+    if (!state.videoLoaded) return;
+    if (state.isQuizOpen) return;
+    video.paused ? video.play() : video.pause();
+  }
+
+  function seekBy(seconds) {
+    if (!state.videoLoaded || state.isQuizOpen) return;
+    video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
+  }
+
+  function toggleMute() {
+    video.muted = !video.muted;
+    muteBtn.textContent = video.muted ? '🔇' : '🔊';
+  }
+
+  function setVolume(val) {
+    video.volume = val;
+    muteBtn.textContent = val == 0 ? '🔇' : '🔊';
+  }
+
+  function toggleFullscreen() {
+    const container = document.getElementById('videoContainer');
+    if (!document.fullscreenElement) {
+      container.requestFullscreen && container.requestFullscreen();
+    } else {
+      document.exitFullscreen && document.exitFullscreen();
+    }
+  }
+
+  /* ===================================================
+     DETECCIÓN DE PREGUNTAS
+  =================================================== */
+  function checkQuizTrigger() {
+    if (state.isQuizOpen || !state.videoLoaded) return;
+
+    for (let i = 0; i < QUESTIONS.length; i++) {
+      const q = QUESTIONS[i];
+      if (state.answered[i]) continue;
+
+      // Disparar cuando el video alcanza el tiempo de la pregunta
+      if (video.currentTime >= q.time && video.currentTime < q.time + 1) {
+        video.pause();
+        openQuiz(i);
+        break;
+      }
+    }
+  }
+
+  /* ===================================================
+     ABRIR OVERLAY DE PREGUNTA
+  =================================================== */
+  function openQuiz(idx) {
+    const q = QUESTIONS[idx];
+    state.currentQ = idx;
+    state.selectedOption = null;
+    state.isQuizOpen = true;
+
+    quizNumber.textContent = `Pregunta ${idx + 1} de ${QUESTIONS.length}`;
+    quizQuestion.textContent = q.text;
+
+    // Renderizar opciones
+    quizOptions.innerHTML = '';
+    const letters = ['A', 'B', 'C', 'D'];
+    q.options.forEach((opt, i) => {
+      const div = document.createElement('div');
+      div.className = 'quiz-option';
+      div.dataset.index = i;
+      div.innerHTML = `<span class="option-letter">${letters[i]}</span> ${opt}`;
+      div.addEventListener('click', () => selectOption(div, i));
+      quizOptions.appendChild(div);
+    });
+
+    btnConfirm.classList.remove('active');
+    feedbackPanel.classList.remove('show');
+    quizOptions.style.display = 'flex';
+    btnConfirm.style.display = 'block';
+
+    quizOverlay.classList.add('visible');
+  }
+
+  /* ===================================================
+     SELECCIONAR OPCIÓN
+  =================================================== */
+  function selectOption(el, idx) {
+    if (feedbackPanel.classList.contains('show')) return;
+    document.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    state.selectedOption = idx;
+    btnConfirm.classList.add('active');
+  }
+
+  /* ===================================================
+     CONFIRMAR RESPUESTA
+  =================================================== */
+  function confirmAnswer() {
+    if (state.selectedOption === null) return;
+    const q = QUESTIONS[state.currentQ];
+    const isCorrect = state.selectedOption === q.correct;
+
+    // Marcar opciones visualmente
+    document.querySelectorAll('.quiz-option').forEach((el, i) => {
+      el.classList.add('disabled');
+      if (i === q.correct)             el.classList.add('correct');
+      if (i === state.selectedOption && !isCorrect) el.classList.add('incorrect');
+    });
+
+    // Ocultar botón confirmar
+    btnConfirm.style.display = 'none';
+
+    // Mostrar feedback
+    feedbackPanel.classList.add('show');
+
+    if (isCorrect) {
+      feedbackEmoji.textContent = '🎉';
+      feedbackTitle.className = 'feedback-title correct-t';
+      feedbackTitle.textContent = '¡Respuesta correcta!';
+      feedbackMsg.textContent = '¡Excelente! Demostraste que entendiste el tema. Puedes continuar.';
+      btnContinue.style.display = 'inline-block';
+      state.answered[state.currentQ] = true;
+      updateAnsweredUI(state.currentQ);
+      launchConfetti();
+    } else {
+      feedbackEmoji.textContent = '😢';
+      feedbackTitle.className = 'feedback-title wrong-t';
+      feedbackTitle.textContent = 'Respuesta incorrecta';
+      feedbackMsg.textContent = 'No te preocupes. El video regresará al momento donde se explicó el tema para que puedas repasarlo.';
+      btnContinue.style.display = 'none';
+
+      // Cerrar overlay y regresar al tiempo de revisión
+      setTimeout(() => {
+        closeQuiz();
+        video.currentTime = q.reviewTime;
+        video.play();
+      }, 2800);
+    }
+  }
+
+  /* ===================================================
+     CONTINUAR DESPUÉS DE RESPUESTA CORRECTA
+  =================================================== */
+  function continueVideo() {
+    closeQuiz();
+    // Avanzar 1 segundo más allá del trigger para no re-disparar
+    video.currentTime = QUESTIONS[state.currentQ !== null ? state.currentQ : 0].time + 1.5;
+    video.play();
+  }
+
+  function closeQuiz() {
+    quizOverlay.classList.remove('visible');
+    state.isQuizOpen = false;
+  }
+
+  /* ===================================================
+     ACTUALIZAR INDICADORES UI AL RESPONDER
+  =================================================== */
+  function updateAnsweredUI(idx) {
+    // Dot en cabecera
+    const dot = document.getElementById(`dot-${idx}`);
+    if (dot) { dot.classList.remove('current'); dot.classList.add('done'); }
+
+    // Marcador en barra
+    const marker = document.getElementById(`marker-${idx}`);
+    if (marker) marker.classList.add('answered');
+
+    // Chip
+    const chip = document.getElementById(`chip-${idx}`);
+    if (chip) chip.classList.add('answered-chip');
+  }
+
+  /* ===================================================
+     CONFETTI
+  =================================================== */
+  let confettiParticles = [];
+  let confettiRAF = null;
+
+  function launchConfetti() {
+    const canvas = confettiCanvas;
+    const ctx = canvas.getContext('2d');
+    canvas.width  = confettiCanvas.parentElement.offsetWidth;
+    canvas.height = confettiCanvas.parentElement.offsetHeight;
+
+    const colors = ['#38bdf8','#4ade80','#fb923c','#a78bfa','#f472b6','#facc15'];
+    confettiParticles = [];
+
+    for (let i = 0; i < 140; i++) {
+      confettiParticles.push({
+        x: Math.random() * canvas.width,
+        y: -10 - Math.random() * 80,
+        r: 4 + Math.random() * 6,
+        d: 2 + Math.random() * 3,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        tilt: Math.random() * 10 - 5,
+        tiltSpeed: 0.1 + Math.random() * 0.2,
+        tiltAngle: 0,
+        opacity: 1
+      });
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      confettiParticles.forEach(p => {
+        if (p.y < canvas.height + 20) {
+          alive = true;
+          p.tiltAngle += p.tiltSpeed;
+          p.y += p.d;
+          p.x += Math.sin(p.tiltAngle) * 1.5;
+          p.opacity = Math.max(0, 1 - p.y / (canvas.height * 1.2));
+          ctx.save();
+          ctx.globalAlpha = p.opacity;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.r, p.r/2, p.tiltAngle, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+      if (alive) confettiRAF = requestAnimationFrame(draw);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    if (confettiRAF) cancelAnimationFrame(confettiRAF);
+    draw();
+  }
+
+  /* ===================================================
+     REPLAY
+  =================================================== */
+  function replayVideo() {
+    endScreen.classList.remove('show');
+    video.currentTime = 0;
+    video.play();
+  }
+
+  /* ===================================================
+     ATAJOS DE TECLADO
+  =================================================== */
+  document.addEventListener('keydown', (e) => {
+    if (state.isQuizOpen) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    if (e.code === 'ArrowLeft')  seekBy(-10);
+    if (e.code === 'ArrowRight') seekBy(10);
+    if (e.code === 'KeyF')       toggleFullscreen();
+    if (e.code === 'KeyM')       toggleMute();
+  });
+</script>
+</body>
+</html>
